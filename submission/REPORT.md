@@ -48,7 +48,7 @@ Hình dẫn chứng: `results/fig_cp4_du_vs_Z.png`, `results/fig_cp5_cost.png`.
 
 | Lỗi | Triệu chứng (thông báo của test trước khi sửa) | Nguyên nhân | Cách sửa |
 |---|---|---|---|
-| B1 `camera.normalize` | _(điền)_ | _(điền)_ | _(điền)_ |
+| B1 `camera.normalize` | `test_normalize_b1` (cùng `test_backproject_roundtrip`, `test_ray_slide21`) fail: `normalize` trả `[0.45, -0.3]` thay vì `[0.1, 0.05]` với ảnh `1280×720` | Tráo nhầm `cx` (`K[0, 2]`) và `cy` (`K[1, 2]`) trong công thức `(u - cx)/fx`, `(v - cy)/fy` | Đổi lại đúng `K[0, 2]` cho `x` và `K[1, 2]` cho `y` |
 | B2 `frames.chain` | _(điền)_ | _(điền)_ | _(điền)_ |
 | B3 `frames.R_B_from_C` | _(điền)_ | _(điền)_ | _(điền)_ |
 | B4 `timing.camera_time` | _(điền)_ | _(điền)_ | _(điền)_ |

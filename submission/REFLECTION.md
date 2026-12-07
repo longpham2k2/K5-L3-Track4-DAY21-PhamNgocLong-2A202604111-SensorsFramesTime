@@ -6,6 +6,8 @@
 |---|---|---|
 | Antigravity | Code checkpoint 1 | Chưa sai, tôi đã đối chiếu code với mô tả hàm |
 | Antigravity | Cập nhất số liệu checkpoint 1 | Chưa sai, tôi đã đối chiếu reports/cp1_sensors.json với những gì AI viết |
+| Antigravity | Code checkpoint 2 | AI đã code luôn bản sửa cho lỗi được cài vào ở hàm normalize, khiến việc đánh giá lỗi sai trở nên bất khả thi, tôi phát hiện do làm sát theo CHECKPOINT.md |
+| Antigravity | Cập nhất số liệu checkpoint 2 | Chưa sai, tôi đã đối chiếu nội dung với error thực bị ném ra khi chạy run.py check CP2 |
 
 Nếu không dùng AI, ghi "không dùng" trong bảng. Mô tả một kết quả bạn tự kiểm chứng và cách kiểm tra.
 
