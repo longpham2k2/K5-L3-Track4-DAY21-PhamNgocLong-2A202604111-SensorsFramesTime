@@ -14,13 +14,14 @@
 | Antigravity | Code checkpoint 5 | Không sai, tôi đã xem lại và đối chiếu với mô tả |
 | Antigravity | Cập nhật báo cáo lỗi cài sẵn của CP5 | Không sai, tôi đã đối chiếu với lỗi thực tế tôi nhận được khi chạy run.py check CP5 |
 | Antigravity | Điền mục 3 và mục 7 của REPORT.md | Không sai, tôi đã đối chiếu các số liệu được nhắc tới với results thật, tìm hiểu về phương pháp thử được đề xuất |
+| Antigravity | Hoàn thiện REPORT.md | Không sai, tôi đã đối chiếu các số liệu được trích dẫn với nguồn của chúng |
 
 Nếu không dùng AI, ghi "không dùng" trong bảng. Mô tả một kết quả bạn tự kiểm chứng và cách kiểm tra.
 
 ## Việc tốn nhiều thời gian nhất
 
-_(điền)_
+Cần nhiều thời gian để đọc hiểu nội dung các số liệu được sinh ra trong bài làm, thời gian có ít nên khả năng hiểu ý nghĩa của các đại lượng được đề cập trong thời gian làm bài của tôi có hạn.
 
 ## Một điều bạn sẽ kiểm tra ngay khi làm với robot thật
 
-_(điền)_
+Áp dụng các công thức hiệu chỉnh lên robot thật, đồng thời cũng quan sát xem các phép hiệu chỉnh vị trí, đông bộ thời gian xem mức độ tin cậy của các phép này giữa môi trường ảo và thực tế.
