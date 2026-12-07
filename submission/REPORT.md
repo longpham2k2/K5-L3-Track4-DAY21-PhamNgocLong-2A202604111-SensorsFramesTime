@@ -49,8 +49,8 @@ Hình dẫn chứng: `results/fig_cp4_du_vs_Z.png`, `results/fig_cp5_cost.png`.
 | Lỗi | Triệu chứng (thông báo của test trước khi sửa) | Nguyên nhân | Cách sửa |
 |---|---|---|---|
 | B1 `camera.normalize` | `test_normalize_b1` (cùng `test_backproject_roundtrip`, `test_ray_slide21`) fail: `normalize` trả `[0.45, -0.3]` thay vì `[0.1, 0.05]` với ảnh `1280×720` | Tráo nhầm `cx` (`K[0, 2]`) và `cy` (`K[1, 2]`) trong công thức `(u - cx)/fx`, `(v - cy)/fy` | Đổi lại đúng `K[0, 2]` cho `x` và `K[1, 2]` cho `y` |
-| B2 `frames.chain` | _(điền)_ | _(điền)_ | _(điền)_ |
-| B3 `frames.R_B_from_C` | _(điền)_ | _(điền)_ | _(điền)_ |
+| B2 `frames.chain` | `test_chain_order_b2` (cùng `test_lidar_to_camera_slide36`, `test_lidar_to_camera_random`) fail: `chain(A, B)` ra cột tịnh tiến `[1, 2]` thay vì `[-1, 0]` | Nhân ngược thứ tự `T @ out` (thành `B @ A`) thay vì `out @ T` (`A @ B`) | Đổi lại thành `out = out @ np.asarray(T, float)` |
+| B3 `frames.R_B_from_C` | `test_R_B_from_C_slide29_b3` fail: `(1, 0.5, 10)` đổi ra `[10, 1, -0.5]` thay vì `[10, -1, -0.5]` | Sai dấu ở hàng 2 của ma trận xoay: ghi `[1, 0, 0]` (`y_B = +x_C`) thay vì `[-1, 0, 0]` (`y_B = -x_C`), làm `det = -1` | Sửa hàng 2 thành `[-1.0, 0.0, 0.0]` |
 | B4 `timing.camera_time` | _(điền)_ | _(điền)_ | _(điền)_ |
 
 ## 6. Đối chiếu dự đoán
