@@ -32,8 +32,8 @@ Vì sao sai số vị trí của IMU tăng theo t²: Gia tốc kế có sai lệ
 
 | Triệu chứng | Nguyên nhân | Phép thử để phân biệt | Số đo trên log của bạn | Cách sửa | Sửa ở đâu |
 |---|---|---|---|---|---|
-| Đứng yên: lệch _(điền)_ px | _(điền)_ | _(điền)_ | θ = _(điền)_°, d = _(điền)_ cm; RMS tái chiếu trước/sau khi sửa: _(điền)_ px | _(điền)_ | _(điền)_ |
-| Khi chạy: lệch _(điền)_ m | _(điền)_ | _(điền)_ | τ = _(điền)_ ms; độ dịch ở S1/S2 = _(điền)_ | _(điền)_ | _(điền)_ |
+| Đứng yên: lệch 16.84 px | Sai số lắp đặt ngoại tham (extrinsics) giữa LiDAR và camera (gồm cả lệch xoay θ và lệch tịnh tiến d) | Đo $\Delta u$ theo khoảng cách $Z$ ở đoạn đứng yên `S0` và fit $\Delta u = a + b/Z$: lệch xoay làm $\Delta u$ gần như không đổi theo $Z$, lệch tịnh tiến làm $\Delta u \propto 1/Z$ | θ = -1.06°, d = -2.26 cm; RMS tái chiếu trước/sau khi sửa: 16.84 / 0.10 px | Cập nhật lại $T_{B\_L}$ theo quy ước $R_{\text{mới}} = R_z(\theta) R_{\text{cũ}}$, $t_{\text{mới}} = t_{\text{cũ}} + (0, d, 0)$ (giữ nguyên $T_{B\_C}$) | Trong tệp cấu hình hiệu chuẩn (`results/calib_corrected.json`, trường `T_B_L`) qua `extrinsics.refine_extrinsics` |
+| Khi chạy: lệch 0.116 m (tại 1.5 m/s) | Độ trễ timestamp $\tau$ của driver LiDAR (và thiếu bù chuyển động / nội suy pose giữa thời điểm đo LiDAR và camera) | So sánh độ dời vị trí cọc ở các vận tốc khác nhau (`S1` 1.5 m/s vs `S2` 0.75 m/s: $\Delta x \approx v\tau$ tỉ lệ thuận với $v$) và quét đường cost theo $\tau$ (đặc biệt đoạn quay `S3`) | τ = 77.25 ms; độ dịch ở S1/S2 = 0.116 m / 0.056 m (tỉ lệ 2.06) | Bù trễ thời gian $t_{\text{point}} = \text{scan\_stamp} - \tau + t_{\text{rel}}$, ghép pose nội suy tại $t_{\text{point}}$ và $t_{\text{cam}}$, và deskew điểm quét | Trong pipeline đồng bộ thời gian & deskew (`timing.project_center_at_camera_time`, `timing.deskew_scan`) dùng giá trị $\tau$ đã ước lượng |
 
 Hình dẫn chứng: `results/fig_cp4_du_vs_Z.png`, `results/fig_cp5_cost.png`.
 
@@ -51,7 +51,7 @@ Hình dẫn chứng: `results/fig_cp4_du_vs_Z.png`, `results/fig_cp5_cost.png`.
 | B1 `camera.normalize` | `test_normalize_b1` (cùng `test_backproject_roundtrip`, `test_ray_slide21`) fail: `normalize` trả `[0.45, -0.3]` thay vì `[0.1, 0.05]` với ảnh `1280×720` | Tráo nhầm `cx` (`K[0, 2]`) và `cy` (`K[1, 2]`) trong công thức `(u - cx)/fx`, `(v - cy)/fy` | Đổi lại đúng `K[0, 2]` cho `x` và `K[1, 2]` cho `y` |
 | B2 `frames.chain` | `test_chain_order_b2` (cùng `test_lidar_to_camera_slide36`, `test_lidar_to_camera_random`) fail: `chain(A, B)` ra cột tịnh tiến `[1, 2]` thay vì `[-1, 0]` | Nhân ngược thứ tự `T @ out` (thành `B @ A`) thay vì `out @ T` (`A @ B`) | Đổi lại thành `out = out @ np.asarray(T, float)` |
 | B3 `frames.R_B_from_C` | `test_R_B_from_C_slide29_b3` fail: `(1, 0.5, 10)` đổi ra `[10, 1, -0.5]` thay vì `[10, -1, -0.5]` | Sai dấu ở hàng 2 của ma trận xoay: ghi `[1, 0, 0]` (`y_B = +x_C`) thay vì `[-1, 0, 0]` (`y_B = -x_C`), làm `det = -1` | Sửa hàng 2 thành `[-1.0, 0.0, 0.0]` |
-| B4 `timing.camera_time` | _(điền)_ | _(điền)_ | _(điền)_ |
+| B4 `timing.camera_time` | `test_camera_time_b4` (cùng `test_estimate_tau[P1]`, `[P2]`) fail: trả `[1.03, 2.03]` thay vì `[1.0, 2.0]`, làm ước lượng `τ` bị hụt ~30 ms | Dùng `cam["t_recv"]` (thời điểm nhận ảnh, trễ hơn ~30 ms) thay vì `cam["t_meas"]` (thời điểm đo giữa phơi sáng) | Đổi thành `return cam["t_meas"]` |
 
 ## 6. Đối chiếu dự đoán
 
@@ -59,9 +59,9 @@ Với từng dự đoán ở mục 1: đúng hay sai, và vì sao (dẫn số đ
 
 ## 7. Deskew
 
-RMS khoảng cách từ điểm tường tới đường thẳng, trước/sau deskew: _(điền)_ / _(điền)_ m (`results/cp5_deskew.json`).
+RMS khoảng cách từ điểm tường tới đường thẳng, trước/sau deskew: 0.1401 / 0.0167 m (`results/cp5_deskew.json`).
 
-Deskew sửa được gì, không sửa được gì: _(điền)_
+Deskew sửa được gì, không sửa được gì: Deskew sửa được méo hình học nội tại trong **phạm vi một vòng quét** (motion distortion) do robot di chuyển hoặc quay trong khi LiDAR đang quét (đưa tất cả điểm về cùng mốc thời gian $t_0$ đầu vòng quét, làm đường tường thẳng lại). Deskew **không** sửa được độ trễ tổng thể $\tau$ giữa LiDAR và camera, không sửa được sai số ngoại tham ($\theta, d$) giữa hai cảm biến, và cũng không sửa được sai số của bản thân odometry dùng để nội suy pose.
 
 ## 8. Giới hạn
 
