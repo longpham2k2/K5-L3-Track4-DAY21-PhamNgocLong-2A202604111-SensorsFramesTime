@@ -27,7 +27,39 @@ def pole_residuals(log, calib: dict, segment: str = "S0") -> dict:
     Trả dict các mảng (theo pole_id tăng dần): pole_id, Z (độ sâu trong {C}, m), du, dv (px, LiDAR − camera),
     c_L (n, 3) tâm trung bình trong {L}, uv_cam (n, 2).
     """
-    raise NotImplementedError("TODO CP4: pole_residuals")
+    t0, t1 = log.segment(segment)
+    centers = scan_centers(log.lidar, calib["pole_radius"])
+    scan_t = log.lidar["scan_stamp"][centers["scan_id"]]
+    m_lid = (scan_t >= t0) & (scan_t <= t1)
+    m_cam = (log.camera["t_meas"] >= t0) & (log.camera["t_meas"] <= t1)
+
+    pole_ids = np.intersect1d(
+        np.unique(centers["pole_id"][m_lid]),
+        np.unique(log.camera["pole_id"][m_cam]),
+    )
+    c_L = np.array([
+        centers["c_L"][m_lid & (centers["pole_id"] == pid)].mean(axis=0)
+        for pid in pole_ids
+    ], dtype=float)
+    uv_cam = np.array([
+        [
+            log.camera["u"][m_cam & (log.camera["pole_id"] == pid)].mean(),
+            log.camera["v"][m_cam & (log.camera["pole_id"] == pid)].mean(),
+        ]
+        for pid in pole_ids
+    ], dtype=float)
+
+    T_C_L = frames.lidar_to_camera_T(calib["T_B_L"], calib["T_B_C"])
+    c_C = frames.transform(T_C_L, c_L)
+    uv_lid, _ = camera.project(calib["K"], c_C)
+    return {
+        "pole_id": pole_ids,
+        "Z": c_C[:, 2],
+        "du": uv_lid[:, 0] - uv_cam[:, 0],
+        "dv": uv_lid[:, 1] - uv_cam[:, 1],
+        "c_L": c_L,
+        "uv_cam": uv_cam,
+    }
 
 
 def classify_offset(Z, du, f: float) -> dict:
@@ -38,7 +70,37 @@ def classify_offset(Z, du, f: float) -> dict:
          "kind": "rotation" nếu |d| < 0,01 m, "translation" nếu |a| < 1 px, ngược lại "both"}.
     Cần ít nhất 2 khoảng cách khác nhau; ít hơn thì ném ValueError.
     """
-    raise NotImplementedError("TODO CP4: classify_offset")
+    Z_arr = np.asarray(Z, dtype=float)
+    du_arr = np.asarray(du, dtype=float)
+    if np.unique(Z_arr).size < 2:
+        raise ValueError("classify_offset cần ít nhất 2 khoảng cách Z khác nhau")
+    A = np.column_stack([np.ones_like(Z_arr), 1.0 / Z_arr])
+    (a, b), *_ = np.linalg.lstsq(A, du_arr, rcond=None)
+    theta_deg = float(np.degrees(np.arctan(a / float(f))))
+    d_m = float(b / float(f))
+    if abs(d_m) < 0.01:
+        kind = "rotation"
+    elif abs(a) < 1.0:
+        kind = "translation"
+    else:
+        kind = "both"
+    return {
+        "a_px": float(a),
+        "b_px_m": float(b),
+        "theta_deg": theta_deg,
+        "d_m": d_m,
+        "kind": kind,
+    }
+
+
+def _apply_extrinsics(calib: dict, theta_deg: float, d_m: float) -> dict:
+    """Tạo bản sao calib với ᴮT_L đã hiệu chỉnh theo (theta_deg, d_m)."""
+    new_calib = dict(calib)
+    T_old = np.asarray(calib["T_B_L"], dtype=float)
+    R_new = frames.rot_z(np.radians(theta_deg)) @ T_old[:3, :3]
+    t_new = T_old[:3, 3] + np.array([0.0, d_m, 0.0])
+    new_calib["T_B_L"] = frames.make_T(R_new, t_new)
+    return new_calib
 
 
 def refine_extrinsics(log, calib: dict, init: dict | None = None,
@@ -51,4 +113,36 @@ def refine_extrinsics(log, calib: dict, init: dict | None = None,
     Trả (calib_mới, info) với calib_mới là bản sao calib có T_B_L đã sửa theo quy ước đầu tệp,
     info = {"theta_deg", "d_m", "rms_before_px", "rms_after_px"}.
     """
-    raise NotImplementedError("TODO CP4: refine_extrinsics")
+    r0 = pole_residuals(log, calib, "S0")
+    c_L, uv_cam = r0["c_L"], r0["uv_cam"]
+    rms_before = float(np.sqrt(np.mean(r0["du"] ** 2 + r0["dv"] ** 2)))
+    if init is None:
+        init = classify_offset(r0["Z"], r0["du"], float(calib["K"][0, 0]))
+
+    def _search(th_grid: np.ndarray, d_grid: np.ndarray) -> tuple[float, float, float]:
+        best = (float("inf"), float(th_grid[0]), float(d_grid[0]))
+        for th in th_grid:
+            for d in d_grid:
+                cand = _apply_extrinsics(calib, float(th), float(d))
+                T_C_L = frames.lidar_to_camera_T(cand["T_B_L"], cand["T_B_C"])
+                uv_hat, _ = camera.project(cand["K"], frames.transform(T_C_L, c_L))
+                rms = camera.reprojection_rmse(uv_cam, uv_hat)
+                if rms < best[0]:
+                    best = (rms, float(th), float(d))
+        return best[1], best[2], best[0]
+
+    th0, d0 = float(init["theta_deg"]), float(init["d_m"])
+    th_c, d_c, _ = _search(
+        np.linspace(th0 - span_deg, th0 + span_deg, 31),
+        np.linspace(d0 - span_m, d0 + span_m, 31),
+    )
+    th_best, d_best, rms_after = _search(
+        np.linspace(th_c - 0.1 * span_deg, th_c + 0.1 * span_deg, 31),
+        np.linspace(d_c - 0.1 * span_m, d_c + 0.1 * span_m, 31),
+    )
+    return _apply_extrinsics(calib, th_best, d_best), {
+        "theta_deg": th_best,
+        "d_m": d_best,
+        "rms_before_px": rms_before,
+        "rms_after_px": rms_after,
+    }

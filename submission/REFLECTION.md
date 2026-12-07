@@ -10,6 +10,7 @@
 | Antigravity | Cập nhất số liệu checkpoint 2 | Chưa sai, tôi đã đối chiếu nội dung với error thực bị ném ra khi chạy run.py check CP2 |
 | Antigravity | Code checkpoint 3 | Chưa sai, tôi đã xem code, đối chiếu với mô tả hàm |
 | Antigravity | Cập nhất số liệu checkpoint 3 | Chưa sai, tôi đã đối chiếu nội dung với error thực bị ném ra khi chạy run.py check CP3 |
+| Antigravity | Code checkpoint 4 | Chưa sai, tôi đã xem code và đối chiếu với mô tả của từng hàm |
 
 Nếu không dùng AI, ghi "không dùng" trong bảng. Mô tả một kết quả bạn tự kiểm chứng và cách kiểm tra.
 
