@@ -4,7 +4,8 @@
 
 | Công cụ | Dùng cho việc gì | Chỗ AI gợi ý sai và cách bạn phát hiện |
 |---|---|---|
-| _(điền)_ | _(điền)_ | _(điền)_ |
+| Antigravity | Code checkpoint 1 | Chưa sai, tôi đã đối chiếu code với mô tả hàm |
+| Antigravity | Cập nhất số liệu checkpoint 1 | Chưa sai, tôi đã đối chiếu reports/cp1_sensors.json với những gì AI viết |
 
 Nếu không dùng AI, ghi "không dùng" trong bảng. Mô tả một kết quả bạn tự kiểm chứng và cách kiểm tra.
 
